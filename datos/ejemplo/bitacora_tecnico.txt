@@ -1,0 +1,9 @@
+# orden_id|equipo|pieza|largo_tornillo|posicion|accion
+OS001|Samsung A54|Pantalla|2.5|1|Retirada
+OS001|Samsung A54|Bateria|1.5|2|Retirada
+OS001|Samsung A54|Camara|2.0|3|Retirada
+OS002|iPhone 13|Pantalla|2.0|1|Retirada
+OS002|iPhone 13|Bateria|1.5|2|Retirada
+OS003|iPad Air|Placa|3.0|1|Retirada
+OS003|iPad Air|Camara|2.5|2|Retirada
+OS004|Laptop HP|Ventilador|3.5|1|Retirada

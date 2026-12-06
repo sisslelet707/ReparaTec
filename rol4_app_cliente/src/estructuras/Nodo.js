@@ -9,12 +9,18 @@ export class Nodo {
     }
 
     // Devuelve el valor guardado en el nodo
-    get valor() { return this.#valor; }
+    get valor() { 
+        return this.#valor; 
+    }
 
     //Devuelve el nodo siguiente (o null)
-    get siguiente() { return this.siguiente; }
+    get siguiente() { 
+        return this.#siguiente; 
+    }
 
     //Cambia el nodo siguiente 
-    set siguiente(nodo) { this.#siguiente = nodo;}
+    set siguiente(nodo) { 
+        this.#siguiente = nodo;
+    }
 
 }

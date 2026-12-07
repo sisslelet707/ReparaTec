@@ -1,212 +1,329 @@
 #include <iostream>
+#include <string>
 #include <stdexcept>
+#include <limits>
+#include <cmath>
+#include <type_traits>
 #include "Pieza.h"
 #include "PilaEstatica.h"
 #include "PilaEnlazada.h"
 
 using namespace std;
 
+// ==========================================
+// FUNCIONES PARA REGISTRAR PIEZAS
+// ==========================================
+
+// La pila estatica tiene una capacidad de 20 piezas.
+void registrarPieza(PilaEstatica& pila, Pieza pieza) {
+    if (pila.estaLlena()) {
+        throw overflow_error(
+            "La bandeja magnetica esta llena. No se pueden agregar mas piezas."
+        );
+    }
+
+    pila.push(pieza);
+}
+
+// La pila enlazada permite agregar piezas sin limite fijo.
+void registrarPieza(PilaEnlazada& pila, Pieza pieza) {
+    pila.push(pieza);
+}
+
+// ==========================================
+// COMPARAR DOS PIEZAS
+// ==========================================
+
+bool sonIguales(Pieza pieza1, Pieza pieza2) {
+    return pieza1.getTipo() == pieza2.getTipo() &&
+           fabs(pieza1.getLargoTornillo() -
+                pieza2.getLargoTornillo()) < 0.001 &&
+           pieza1.getPosicion() == pieza2.getPosicion();
+}
+
+// ==========================================
+// LEER LOS DATOS DE UNA PIEZA
+// ==========================================
+
+Pieza leerPieza() {
+    string tipo;
+    double largo;
+    int posicion;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Tipo de pieza: ";
+    getline(cin, tipo);
+
+    cout << "Largo del tornillo (mm): ";
+    cin >> largo;
+
+    cout << "Posicion de la pieza: ";
+    cin >> posicion;
+
+    return Pieza(tipo, largo, posicion);
+}
+
+// ==========================================
+// FUNCION PRINCIPAL DEL TECNICO
+// ==========================================
+
+template <typename TipoPila>
+void moduloTecnico(TipoPila& pila, string equipo) {
+
+    int opcion;
+
+    do {
+        cout << "\n==================================" << endl;
+        cout << "       MODULO DEL TECNICO" << endl;
+        cout << "Equipo seleccionado: " << equipo << endl;
+        cout << "==================================" << endl;
+
+        cout << "1. Registrar pieza retirada (Desarme)" << endl;
+        cout << "2. Rearmar equipo" << endl;
+        cout << "3. Mostrar piezas registradas" << endl;
+        cout << "4. Deshacer ultimo registro" << endl;
+        cout << "5. Regresar al menu principal" << endl;
+
+        cout << "\nSeleccione una opcion: ";
+        cin >> opcion;
+
+        switch (opcion) {
+
+            // ==================================
+            // 1. DESARMAR EQUIPO
+            // ==================================
+
+            case 1: {
+                cout << "\n--- REGISTRAR PIEZA RETIRADA ---" << endl;
+
+                try {
+                    Pieza nueva = leerPieza();
+
+                    registrarPieza(pila, nueva);
+
+                    cout << "\nPieza registrada correctamente." << endl;
+                    cout << "Piezas en la pila: "
+                         << pila.tamano() << endl;
+
+                } catch (const overflow_error& e) {
+                    cout << "\nALERTA: " << e.what() << endl;
+                }
+
+                break;
+            }
+
+            // ==================================
+            // 2. REARMAR EQUIPO
+            // ==================================
+
+            case 2: {
+                cout << "\n--- MODO REARMADO ---" << endl;
+
+                if (pila.estaVacia()) {
+                    cout << "No hay piezas pendientes de colocar."
+                         << endl;
+                    break;
+                }
+
+                auto esperada = pila.peek();
+
+                cout << "\nLa siguiente pieza que debe colocar es:"
+                     << endl;
+
+                cout << "Tipo: " << esperada->getTipo() << endl;
+                cout << "Largo del tornillo: "
+                     << esperada->getLargoTornillo()
+                     << " mm" << endl;
+                cout << "Posicion: "
+                     << esperada->getPosicion() << endl;
+
+                cout << "\nIngrese los datos de la pieza que va a colocar:"
+                     << endl;
+
+                Pieza colocada = leerPieza();
+
+                if (sonIguales(*esperada, colocada)) {
+
+                    pila.pop();
+
+                    cout << "\nPieza colocada correctamente."
+                         << endl;
+
+                    cout << "Piezas pendientes: "
+                         << pila.tamano() << endl;
+
+                } else {
+
+                    cout << "\nALERTA: PIEZA FUERA DE ORDEN."
+                         << endl;
+
+                    cout << "La pieza no coincide con la que debe colocarse."
+                         << endl;
+
+                    cout << "No se retiro ninguna pieza de la pila."
+                         << endl;
+                }
+
+                break;
+            }
+
+            // ==================================
+            // 3. MOSTRAR PIEZAS
+            // ==================================
+
+            case 3: {
+                cout << "\n--- PIEZAS REGISTRADAS ---" << endl;
+
+                pila.mostrar();
+
+                cout << "\nTotal de piezas: "
+                     << pila.tamano() << endl;
+
+                break;
+            }
+
+            // ==================================
+            // 4. DESHACER ULTIMO REGISTRO
+            // ==================================
+
+            case 4: {
+                cout << "\n--- DESHACER ULTIMO REGISTRO ---"
+                     << endl;
+
+                if (pila.estaVacia()) {
+                    cout << "No existen registros para deshacer."
+                         << endl;
+                } else {
+                    Pieza eliminada = pila.pop();
+
+                    cout << "Se deshizo el registro de la pieza: "
+                         << eliminada.getTipo() << endl;
+
+                    cout << "Piezas restantes: "
+                         << pila.tamano() << endl;
+                }
+
+                break;
+            }
+
+            // ==================================
+            // 5. REGRESAR
+            // ==================================
+
+            case 5:
+                cout << "\nRegresando al menu principal..."
+                     << endl;
+                break;
+
+            default:
+                cout << "\nOpcion no valida. Intente nuevamente."
+                     << endl;
+        }
+
+    } while (opcion != 5);
+}
+
+// ==========================================
+// MENU PRINCIPAL
+// ==========================================
+
 int main() {
+
+    int opcion;
 
     cout << "==================================" << endl;
     cout << "       SISTEMA REPARETEC" << endl;
     cout << "       MODULO DEL TECNICO" << endl;
     cout << "==================================" << endl;
 
-    // Creacion de las estructuras
-    PilaEstatica pilaEstatica;
-    PilaEnlazada pilaEnlazada;
+    do {
+        cout << "\n========== SELECCION DE EQUIPO =========="
+             << endl;
 
-    // Piezas de ejemplo
-    Pieza pantalla("Pantalla", 2.5, 1);
-    Pieza bateria("Bateria", 1.5, 2);
-    Pieza camara("Camara", 2.0, 3);
+        cout << "1. Celular" << endl;
+        cout << "2. Tablet" << endl;
+        cout << "3. Laptop" << endl;
+        cout << "4. Salir" << endl;
 
-    // ==================================
-    // PRUEBAS DE PILA ESTATICA
-    // ==================================
+        cout << "\nSeleccione el tipo de equipo: ";
+        cin >> opcion;
 
-    cout << "\n========== PILA ESTATICA ==========" << endl;
+        switch (opcion) {
 
-    cout << "\n1. Comprobar pila vacia:" << endl;
-    cout << (pilaEstatica.estaVacia() ? "Pila vacia" : "Tiene piezas") << endl;
+            // ==================================
+            // CELULAR: PILA ESTATICA
+            // ==================================
 
-    cout << "\n2. Agregar piezas:" << endl;
-    pilaEstatica.push(pantalla);
-    pilaEstatica.push(bateria);
-    pilaEstatica.push(camara);
+            case 1: {
+                PilaEstatica pilaCelular;
 
-    cout << "Piezas agregadas: " << pilaEstatica.tamano() << endl;
+                cout << "\nEquipo seleccionado: CELULAR"
+                     << endl;
 
-    cout << "\n3. Mostrar piezas:" << endl;
-    pilaEstatica.mostrar();
+                cout << "Estructura utilizada: PILA ESTATICA"
+                     << endl;
 
-    cout << "\n4. Consultar pieza superior (peek):" << endl;
+                cout << "Capacidad maxima: "
+                     << pilaCelular.capacidad()
+                     << " piezas." << endl;
 
-    if (pilaEstatica.peek().has_value()) {
-        cout << "Pieza superior: "
-             << pilaEstatica.peek()->getTipo() << endl;
-    }
+                moduloTecnico(pilaCelular, "Celular");
 
-    cout << "\n5. Retirar pieza superior (pop):" << endl;
-    Pieza retirada = pilaEstatica.pop();
+                break;
+            }
 
-    cout << "Pieza retirada: " << retirada.getTipo() << endl;
-    cout << "Piezas restantes: " << pilaEstatica.tamano() << endl;
+            // ==================================
+            // TABLET: PILA ENLAZADA
+            // ==================================
 
-    cout << "\n6. Probar capacidad maxima:" << endl;
+            case 2: {
+                PilaEnlazada pilaTablet;
 
-    try {
-        for (int i = pilaEstatica.tamano();
-             i < pilaEstatica.capacidad(); i++) {
-            pilaEstatica.push(
-                Pieza("Pieza de prueba", 1.0, i + 1)
-            );
+                cout << "\nEquipo seleccionado: TABLET"
+                     << endl;
+
+                cout << "Estructura utilizada: PILA ENLAZADA"
+                     << endl;
+
+                moduloTecnico(pilaTablet, "Tablet");
+
+                break;
+            }
+
+            // ==================================
+            // LAPTOP: PILA ENLAZADA
+            // ==================================
+
+            case 3: {
+                PilaEnlazada pilaLaptop;
+
+                cout << "\nEquipo seleccionado: LAPTOP"
+                     << endl;
+
+                cout << "Estructura utilizada: PILA ENLAZADA"
+                     << endl;
+
+                moduloTecnico(pilaLaptop, "Laptop");
+
+                break;
+            }
+
+            // ==================================
+            // SALIR
+            // ==================================
+
+            case 4:
+                cout << "\nGracias por utilizar REPARETEC."
+                     << endl;
+                break;
+
+            default:
+                cout << "\nOpcion no valida. Intente nuevamente."
+                     << endl;
         }
 
-        cout << "Pila llena: "
-             << (pilaEstatica.estaLlena() ? "SI" : "NO") << endl;
-
-        pilaEstatica.push(Pieza("Pieza adicional", 1.0, 21));
-
-    } catch (const overflow_error& e) {
-        cout << "Excepcion controlada: " << e.what() << endl;
-    }
-
-    cout << "\n7. Probar retiro de pila vacia:" << endl;
-
-    while (!pilaEstatica.estaVacia()) {
-        pilaEstatica.pop();
-    }
-
-    try {
-        pilaEstatica.pop();
-    } catch (const underflow_error& e) {
-        cout << "Excepcion controlada: " << e.what() << endl;
-    }
-
-    cout << "\n8. Probar peek en pila vacia:" << endl;
-
-    if (!pilaEstatica.peek().has_value()) {
-        cout << "Correcto: peek devuelve un valor vacio." << endl;
-    } else {
-        cout << "Error: la pila deberia estar vacia." << endl;
-    }
-
-    // ==================================
-    // PRUEBAS DE PILA ENLAZADA
-    // ==================================
-
-    cout << "\n========== PILA ENLAZADA ==========" << endl;
-
-    cout << "\n1. Comprobar pila vacia:" << endl;
-    cout << (pilaEnlazada.estaVacia() ? "Pila vacia" : "Tiene piezas") << endl;
-
-    cout << "\n2. Agregar piezas:" << endl;
-    pilaEnlazada.push(pantalla);
-    pilaEnlazada.push(bateria);
-    pilaEnlazada.push(camara);
-
-    cout << "Piezas agregadas: " << pilaEnlazada.tamano() << endl;
-
-    cout << "\n3. Mostrar piezas:" << endl;
-    pilaEnlazada.mostrar();
-
-    cout << "\n4. Consultar pieza superior (peek):" << endl;
-
-    if (pilaEnlazada.peek().has_value()) {
-        cout << "Pieza superior: "
-             << pilaEnlazada.peek()->getTipo() << endl;
-    }
-
-    cout << "\n5. Retirar pieza superior (pop):" << endl;
-    retirada = pilaEnlazada.pop();
-
-    cout << "Pieza retirada: " << retirada.getTipo() << endl;
-    cout << "Piezas restantes: " << pilaEnlazada.tamano() << endl;
-
-    cout << "\n6. Probar retiro de pila vacia:" << endl;
-
-    while (!pilaEnlazada.estaVacia()) {
-        pilaEnlazada.pop();
-    }
-
-    try {
-        pilaEnlazada.pop();
-    } catch (const underflow_error& e) {
-        cout << "Excepcion controlada: " << e.what() << endl;
-    }
-
-    // Prueba de peek en pila vacia
-    cout << "\n7. Probar peek en pila vacia:" << endl;
-
-    if (!pilaEnlazada.peek().has_value()) {
-        cout << "Correcto: peek devuelve un valor vacio." << endl;
-    } else {
-        cout << "Error: la pila deberia estar vacia." << endl;
-    }
-
-    // Prueba con un solo elemento
-    cout << "\n8. Probar pila con un solo elemento:" << endl;
-
-    pilaEnlazada.push(Pieza("Pantalla", 2.5, 1));
-
-    cout << "Cantidad: " << pilaEnlazada.tamano() << endl;
-    cout << "Pieza superior: "
-         << pilaEnlazada.peek()->getTipo() << endl;
-
-    Pieza unica = pilaEnlazada.pop();
-
-    cout << "Pieza retirada: " << unica.getTipo() << endl;
-    cout << "Pila vacia: "
-         << (pilaEnlazada.estaVacia() ? "SI" : "NO") << endl;
-
-    // Prueba con mas de 20 elementos
-    cout << "\n9. Probar mas de 20 piezas:" << endl;
-
-    for (int i = 1; i <= 25; i++) {
-        pilaEnlazada.push(
-            Pieza("Pieza de prueba", 1.0, i)
-        );
-    }
-
-    cout << "Piezas agregadas: "
-         << pilaEnlazada.tamano() << endl;
-
-    cout << "Se pudieron agregar mas de 20 piezas correctamente."
-         << endl;
-
-    while (!pilaEnlazada.estaVacia()) {
-        pilaEnlazada.pop();
-    }
-
-    cout << "Piezas restantes despues de retirar todas: "
-         << pilaEnlazada.tamano() << endl;
-
-    // Prueba del destructor
-    cout << "\n10. Probar liberacion de memoria:" << endl;
-
-    {
-        PilaEnlazada pilaTemporal;
-
-        for (int i = 1; i <= 25; i++) {
-            pilaTemporal.push(
-                Pieza("Pieza temporal", 1.0, i)
-            );
-        }
-
-        cout << "Pila temporal creada con "
-             << pilaTemporal.tamano() << " nodos." << endl;
-
-    } // Aqui se ejecuta automaticamente el destructor
-
-    cout << "Pila temporal fuera de alcance." << endl;
-    cout << "Destructor ejecutado." << endl;
-
-    // Mensaje final
-    cout << "\n==================================" << endl;
-    cout << "       PRUEBAS FINALIZADAS" << endl;
-    cout << "==================================" << endl;
+    } while (opcion != 4);
 
     return 0;
-    }
+}

@@ -1,3 +1,4 @@
+
 #include "PilaEstatica.h"
 
 #include <iostream>
@@ -12,46 +13,70 @@ PilaEstatica::PilaEstatica()
 
 // Agrega una pieza a la pila
 void PilaEstatica::push(Pieza x) {
-    // TODO: Implementar en el Avance 2
+    if (estaLlena()) {
+        throw overflow_error("La pila estatica esta llena.");
+    }
+
+    tope++;
+    elementos[tope] = x;
+    cantidad++;
 }
 
 // Retira y devuelve la pieza superior
 Pieza PilaEstatica::pop() {
-    // TODO: Implementar en el Avance 2
-    return Pieza();
+    if (estaVacia()) {
+        throw underflow_error("No se puede retirar: la pila esta vacia.");
+    }
+
+    Pieza pieza = elementos[tope];
+    tope--;
+    cantidad--;
+
+    return pieza;
 }
 
 // Consulta la pieza superior sin retirarla
 optional<Pieza> PilaEstatica::peek() const {
-    // TODO: Implementar en el Avance 2
-    return nullopt;
+    if (estaVacia()) {
+        return nullopt;
+    }
+
+    return elementos[tope];
 }
 
 // Verifica si la pila esta vacia
 bool PilaEstatica::estaVacia() const {
-    // TODO: Implementar en el Avance 2
-    return true;
+    return cantidad == 0;
 }
 
 // Devuelve la cantidad de elementos
 int PilaEstatica::tamano() const {
-    // TODO: Implementar en el Avance 2
-    return 0;
+    return cantidad;
 }
 
 // Muestra los elementos de la pila
 void PilaEstatica::mostrar() const {
-    // TODO: Implementar en el Avance 2
+    if (estaVacia()) {
+        cout << "La pila esta vacia." << endl;
+        return;
+    }
+
+    cout << "\nPiezas en la pila (de arriba hacia abajo):" << endl;
+
+    for (int i = tope; i >= 0; i--) {
+        cout << "Pieza: " << elementos[i].getTipo()
+             << " | Tornillo: " << elementos[i].getLargoTornillo()
+             << " mm | Posicion: " << elementos[i].getPosicion()
+             << endl;
+    }
 }
 
 // Verifica si la pila esta llena
 bool PilaEstatica::estaLlena() const {
-    // TODO: Implementar en el Avance 2
-    return false;
+    return cantidad == MAX;
 }
 
 // Devuelve la capacidad maxima
 int PilaEstatica::capacidad() const {
-    // TODO: Implementar en el Avance 2
     return MAX;
 }

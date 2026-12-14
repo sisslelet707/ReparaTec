@@ -1,0 +1,1 @@
+# orden_id|equipo|pieza|largo_tornillo|posicion|accion

@@ -1,329 +1,359 @@
 #include <iostream>
+#include <fstream>
+#include <sstream>
 #include <string>
+#include <vector>
 #include <stdexcept>
 #include <limits>
 #include <cmath>
-#include <type_traits>
+#include <iomanip>
+#include <algorithm>
+#include <cctype>
 #include "Pieza.h"
 #include "PilaEstatica.h"
 #include "PilaEnlazada.h"
 
 using namespace std;
 
-// ==========================================
-// FUNCIONES PARA REGISTRAR PIEZAS
-// ==========================================
+// Los programas se ejecutan desde su propia carpeta de rol.
+const string ARCHIVO_ORDENES_REAL = "../datos/ordenes_servicio.txt";
+const string ARCHIVO_ORDENES_EJEMPLO = "../datos/ejemplo/ordenes_servicio.txt";
+const string ARCHIVO_GUIAS = "../datos/guias.txt";
+const string ARCHIVO_BITACORA = "../datos/bitacora_tecnico.txt";
 
-// La pila estatica tiene una capacidad de 20 piezas.
-void registrarPieza(PilaEstatica& pila, Pieza pieza) {
-    if (pila.estaLlena()) {
-        throw overflow_error(
-            "La bandeja magnetica esta llena. No se pueden agregar mas piezas."
-        );
+struct Orden {
+    string id;
+    string cliente;
+    string equipo;
+    string tipo;
+    string estado;
+    string hora;
+};
+
+struct PasoGuia {
+    string idGuia;
+    string modelo;
+    int numero;
+    string descripcion;
+    string pieza;
+    double largoTornillo;
+};
+
+vector<string> separar(const string& linea) {
+    vector<string> columnas;
+    string actual;
+    stringstream flujo(linea);
+    while (getline(flujo, actual, '|')) columnas.push_back(actual);
+    if (!linea.empty() && linea.back() == '|') columnas.push_back("");
+    return columnas;
+}
+
+string limpiar(const string& texto) {
+    size_t inicio = texto.find_first_not_of(" \t\r\n");
+    if (inicio == string::npos) return "";
+    size_t fin = texto.find_last_not_of(" \t\r\n");
+    return texto.substr(inicio, fin - inicio + 1);
+}
+
+bool cargarOrdenes(vector<Orden>& ordenes) {
+    string origen = ARCHIVO_ORDENES_REAL;
+    ifstream archivo(origen);
+    if (!archivo) {
+        origen = ARCHIVO_ORDENES_EJEMPLO;
+        archivo.clear();
+        archivo.open(origen);
+    }
+    if (!archivo) {
+        cerr << "No se pudo abrir ordenes_servicio.txt ni su archivo de ejemplo.\n";
+        return false;
     }
 
-    pila.push(pieza);
+    string linea;
+    while (getline(archivo, linea)) {
+        linea = limpiar(linea);
+        if (linea.empty() || linea[0] == '#') continue;
+        vector<string> c = separar(linea);
+        if (c.size() < 6) continue;
+        Orden o{limpiar(c[0]), limpiar(c[1]), limpiar(c[2]), limpiar(c[3]), limpiar(c[4]), limpiar(c[5])};
+        if (!o.id.empty() && !o.equipo.empty()) ordenes.push_back(o);
+    }
+    cout << "Ordenes cargadas desde: " << origen << " (" << ordenes.size() << ")\n";
+    return true;
 }
 
-// La pila enlazada permite agregar piezas sin limite fijo.
-void registrarPieza(PilaEnlazada& pila, Pieza pieza) {
-    pila.push(pieza);
+bool cargarGuias(vector<PasoGuia>& pasos) {
+    ifstream archivo(ARCHIVO_GUIAS);
+    if (!archivo) {
+        cerr << "No se pudo abrir " << ARCHIVO_GUIAS << ".\n";
+        return false;
+    }
+    string linea;
+    while (getline(archivo, linea)) {
+        linea = limpiar(linea);
+        if (linea.empty() || linea[0] == '#') continue;
+        vector<string> c = separar(linea);
+        if (c.size() < 6) continue;
+        try {
+            PasoGuia p;
+            p.idGuia = limpiar(c[0]);
+            p.modelo = limpiar(c[1]);
+            p.numero = stoi(limpiar(c[2]));
+            p.descripcion = limpiar(c[3]);
+            p.pieza = limpiar(c[4]);
+            p.largoTornillo = stod(limpiar(c[5]));
+            pasos.push_back(p);
+        } catch (const exception&) {
+            cerr << "Se omitio una linea invalida en guias.txt: " << linea << "\n";
+        }
+    }
+    return true;
 }
 
-// ==========================================
-// COMPARAR DOS PIEZAS
-// ==========================================
-
-bool sonIguales(Pieza pieza1, Pieza pieza2) {
-    return pieza1.getTipo() == pieza2.getTipo() &&
-           fabs(pieza1.getLargoTornillo() -
-                pieza2.getLargoTornillo()) < 0.001 &&
-           pieza1.getPosicion() == pieza2.getPosicion();
+void mostrarGuia(const vector<PasoGuia>& guias, const string& modelo) {
+    cout << "\n--- GUIA DE REPARACION: " << modelo << " ---\n";
+    bool encontrada = false;
+    for (const PasoGuia& p : guias) {
+        if (p.modelo != modelo) continue;
+        encontrada = true;
+        cout << p.numero << ". " << p.descripcion
+             << " | Pieza: " << p.pieza
+             << " | Tornillo: " << p.largoTornillo << " mm\n";
+    }
+    if (!encontrada) {
+        cout << "No hay una guia registrada para este modelo.\n";
+    }
 }
 
-// ==========================================
-// LEER LOS DATOS DE UNA PIEZA
-// ==========================================
+bool prepararBitacora() {
+    ifstream existente(ARCHIVO_BITACORA);
+    if (existente.good()) return true;
+    ofstream nuevo(ARCHIVO_BITACORA);
+    if (!nuevo) {
+        cerr << "No se pudo crear " << ARCHIVO_BITACORA << ".\n";
+        return false;
+    }
+    nuevo << "# orden_id|equipo|pieza|largo_tornillo|posicion|accion\n";
+    return true;
+}
+
+bool registrarBitacora(const string& idOrden, const string& equipo,
+                       const Pieza& pieza, const string& accion) {
+    if (!prepararBitacora()) return false;
+    ofstream archivo(ARCHIVO_BITACORA, ios::app);
+    if (!archivo) {
+        cerr << "No se pudo escribir en " << ARCHIVO_BITACORA << ".\n";
+        return false;
+    }
+    archivo << idOrden << '|' << equipo << '|' << pieza.getTipo() << '|'
+            << fixed << setprecision(1) << pieza.getLargoTornillo() << '|'
+            << pieza.getPosicion() << '|' << accion << '\n';
+    return true;
+}
+
+string leerTexto(const string& mensaje) {
+    cout << mensaje;
+    string texto;
+    getline(cin, texto);
+    return limpiar(texto);
+}
+
+int leerEntero(const string& mensaje) {
+    while (true) {
+        cout << mensaje;
+        string entrada;
+        getline(cin, entrada);
+        try {
+            size_t usados = 0;
+            int valor = stoi(entrada, &usados);
+            if (usados == entrada.size()) return valor;
+        } catch (const exception&) {}
+        cout << "Entrada no valida. Escriba un numero.\n";
+    }
+}
+
+double leerDecimal(const string& mensaje) {
+    while (true) {
+        cout << mensaje;
+        string entrada;
+        getline(cin, entrada);
+        replace(entrada.begin(), entrada.end(), ',', '.');
+        try {
+            size_t usados = 0;
+            double valor = stod(entrada, &usados);
+            if (usados == entrada.size() && valor >= 0) return valor;
+        } catch (const exception&) {}
+        cout << "Ingrese un valor numerico igual o mayor que cero.\n";
+    }
+}
 
 Pieza leerPieza() {
-    string tipo;
-    double largo;
+    string tipo = leerTexto("Tipo de pieza: ");
+    while (tipo.empty()) tipo = leerTexto("El tipo no puede quedar vacio. Ingrese la pieza: ");
+    double largo = leerDecimal("Largo del tornillo (mm; 0 si no aplica): ");
     int posicion;
-
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-    cout << "Tipo de pieza: ";
-    getline(cin, tipo);
-
-    cout << "Largo del tornillo (mm): ";
-    cin >> largo;
-
-    cout << "Posicion de la pieza: ";
-    cin >> posicion;
-
+    do {
+        posicion = leerEntero("Posicion de la pieza: ");
+        if (posicion <= 0) cout << "La posicion debe ser mayor que cero.\n";
+    } while (posicion <= 0);
     return Pieza(tipo, largo, posicion);
 }
 
-// ==========================================
-// FUNCION PRINCIPAL DEL TECNICO
-// ==========================================
+bool sonIguales(const Pieza& a, const Pieza& b) {
+    return a.getTipo() == b.getTipo() &&
+           fabs(a.getLargoTornillo() - b.getLargoTornillo()) < 0.001 &&
+           a.getPosicion() == b.getPosicion();
+}
+
+void registrarPieza(PilaEstatica& pila, const Pieza& pieza) {
+    if (pila.estaLlena()) throw overflow_error("La bandeja magnetica alcanzo su capacidad de 20 piezas.");
+    pila.push(pieza);
+}
+void registrarPieza(PilaEnlazada& pila, const Pieza& pieza) { pila.push(pieza); }
 
 template <typename TipoPila>
-void moduloTecnico(TipoPila& pila, string equipo) {
-
-    int opcion;
-
+void moduloTecnico(TipoPila& pila, const Orden& orden) {
+    int opcion = 0;
     do {
-        cout << "\n==================================" << endl;
-        cout << "       MODULO DEL TECNICO" << endl;
-        cout << "Equipo seleccionado: " << equipo << endl;
-        cout << "==================================" << endl;
-
-        cout << "1. Registrar pieza retirada (Desarme)" << endl;
-        cout << "2. Rearmar equipo" << endl;
-        cout << "3. Mostrar piezas registradas" << endl;
-        cout << "4. Deshacer ultimo registro" << endl;
-        cout << "5. Regresar al menu principal" << endl;
-
-        cout << "\nSeleccione una opcion: ";
-        cin >> opcion;
+        cout << "\n========================================\n"
+             << "          MODULO DEL TECNICO\n"
+             << "Orden: " << orden.id << " | Equipo: " << orden.equipo << "\n"
+             << "========================================\n"
+             << "1. Registrar pieza retirada (Desarme)\n"
+             << "2. Rearmar equipo\n"
+             << "3. Mostrar piezas registradas\n"
+             << "4. Deshacer ultimo registro de desarme\n"
+             << "5. Regresar a seleccion de orden\n";
+        opcion = leerEntero("Seleccione una opcion: ");
 
         switch (opcion) {
-
-            // ==================================
-            // 1. DESARMAR EQUIPO
-            // ==================================
-
             case 1: {
-                cout << "\n--- REGISTRAR PIEZA RETIRADA ---" << endl;
-
+                cout << "\n--- REGISTRAR PIEZA RETIRADA ---\n";
                 try {
-                    Pieza nueva = leerPieza();
-
-                    registrarPieza(pila, nueva);
-
-                    cout << "\nPieza registrada correctamente." << endl;
-                    cout << "Piezas en la pila: "
-                         << pila.tamano() << endl;
-
+                    Pieza pieza = leerPieza();
+                    registrarPieza(pila, pieza);
+                    if (registrarBitacora(orden.id, orden.equipo, pieza, "Retirada"))
+                        cout << "Pieza registrada en la pila y en la bitacora.\n";
+                    else
+                        cout << "ADVERTENCIA: la pieza quedo en la pila, pero no se guardo en la bitacora.\n";
+                    cout << "Piezas pendientes: " << pila.tamano() << "\n";
                 } catch (const overflow_error& e) {
-                    cout << "\nALERTA: " << e.what() << endl;
+                    cout << "ALERTA: " << e.what() << "\n";
                 }
-
                 break;
             }
-
-            // ==================================
-            // 2. REARMAR EQUIPO
-            // ==================================
-
             case 2: {
-                cout << "\n--- MODO REARMADO ---" << endl;
-
+                cout << "\n--- MODO REARMADO ---\n";
                 if (pila.estaVacia()) {
-                    cout << "No hay piezas pendientes de colocar."
-                         << endl;
+                    cout << "No hay piezas pendientes de colocar.\n";
                     break;
                 }
-
                 auto esperada = pila.peek();
-
-                cout << "\nLa siguiente pieza que debe colocar es:"
-                     << endl;
-
-                cout << "Tipo: " << esperada->getTipo() << endl;
-                cout << "Largo del tornillo: "
-                     << esperada->getLargoTornillo()
-                     << " mm" << endl;
-                cout << "Posicion: "
-                     << esperada->getPosicion() << endl;
-
-                cout << "\nIngrese los datos de la pieza que va a colocar:"
-                     << endl;
-
+                cout << "La siguiente pieza que debe colocar es:\n"
+                     << "Tipo: " << esperada->getTipo() << "\n"
+                     << "Largo del tornillo: " << esperada->getLargoTornillo() << " mm\n"
+                     << "Posicion: " << esperada->getPosicion() << "\n";
+                cout << "Ingrese los datos de la pieza que va a colocar:\n";
                 Pieza colocada = leerPieza();
-
                 if (sonIguales(*esperada, colocada)) {
-
-                    pila.pop();
-
-                    cout << "\nPieza colocada correctamente."
-                         << endl;
-
-                    cout << "Piezas pendientes: "
-                         << pila.tamano() << endl;
-
+                    if (registrarBitacora(orden.id, orden.equipo, *esperada, "Colocada")) {
+                        pila.pop();
+                        cout << "Pieza colocada y registrada correctamente.\n";
+                        cout << "Piezas pendientes: " << pila.tamano() << "\n";
+                    } else {
+                        cout << "No se modifico la pila porque no se pudo guardar la bitacora.\n";
+                    }
                 } else {
-
-                    cout << "\nALERTA: PIEZA FUERA DE ORDEN."
-                         << endl;
-
-                    cout << "La pieza no coincide con la que debe colocarse."
-                         << endl;
-
-                    cout << "No se retiro ninguna pieza de la pila."
-                         << endl;
+                    cout << "\nALERTA: PIEZA FUERA DE ORDEN.\n"
+                         << "La pieza no coincide. No se retiro ninguna pieza de la pila.\n";
                 }
-
                 break;
             }
-
-            // ==================================
-            // 3. MOSTRAR PIEZAS
-            // ==================================
-
-            case 3: {
-                cout << "\n--- PIEZAS REGISTRADAS ---" << endl;
-
+            case 3:
+                cout << "\n--- PIEZAS REGISTRADAS ---\n";
                 pila.mostrar();
-
-                cout << "\nTotal de piezas: "
-                     << pila.tamano() << endl;
-
+                cout << "Total de piezas pendientes: " << pila.tamano() << "\n";
                 break;
-            }
-
-            // ==================================
-            // 4. DESHACER ULTIMO REGISTRO
-            // ==================================
-
             case 4: {
-                cout << "\n--- DESHACER ULTIMO REGISTRO ---"
-                     << endl;
-
+                cout << "\n--- DESHACER ULTIMO REGISTRO ---\n";
                 if (pila.estaVacia()) {
-                    cout << "No existen registros para deshacer."
-                         << endl;
-                } else {
-                    Pieza eliminada = pila.pop();
-
-                    cout << "Se deshizo el registro de la pieza: "
-                         << eliminada.getTipo() << endl;
-
-                    cout << "Piezas restantes: "
-                         << pila.tamano() << endl;
+                    cout << "No existen registros para deshacer.\n";
+                    break;
                 }
-
+                auto ultima = pila.peek();
+                if (registrarBitacora(orden.id, orden.equipo, *ultima, "Deshecha")) {
+                    Pieza eliminada = pila.pop();
+                    cout << "Se deshizo el registro de: " << eliminada.getTipo() << "\n";
+                    cout << "Piezas restantes: " << pila.tamano() << "\n";
+                } else {
+                    cout << "No se modifico la pila porque no se pudo guardar la bitacora.\n";
+                }
                 break;
             }
-
-            // ==================================
-            // 5. REGRESAR
-            // ==================================
-
             case 5:
-                cout << "\nRegresando al menu principal..."
-                     << endl;
+                cout << "Regresando a seleccion de orden...\n";
                 break;
-
             default:
-                cout << "\nOpcion no valida. Intente nuevamente."
-                     << endl;
+                cout << "Opcion no valida.\n";
         }
-
     } while (opcion != 5);
 }
 
-// ==========================================
-// MENU PRINCIPAL
-// ==========================================
+bool esDispositivoGrande(const string& equipo) {
+    string e = equipo;
+    transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
+    return e.find("ipad") != string::npos || e.find("tablet") != string::npos ||
+           e.find("laptop") != string::npos || e.find("notebook") != string::npos;
+}
 
 int main() {
+    cout << "========================================\n"
+         << "             SISTEMA REPARETEC\n"
+         << "             MESA DEL TECNICO\n"
+         << "========================================\n";
 
-    int opcion;
+    vector<Orden> ordenes;
+    vector<PasoGuia> guias;
+    if (!cargarOrdenes(ordenes)) return 1;
+    if (!cargarGuias(guias)) return 1;
+    if (ordenes.empty()) {
+        cout << "No hay ordenes disponibles para atender.\n";
+        return 0;
+    }
 
-    cout << "==================================" << endl;
-    cout << "       SISTEMA REPARETEC" << endl;
-    cout << "       MODULO DEL TECNICO" << endl;
-    cout << "==================================" << endl;
-
+    int opcion = 0;
     do {
-        cout << "\n========== SELECCION DE EQUIPO =========="
-             << endl;
-
-        cout << "1. Celular" << endl;
-        cout << "2. Tablet" << endl;
-        cout << "3. Laptop" << endl;
-        cout << "4. Salir" << endl;
-
-        cout << "\nSeleccione el tipo de equipo: ";
-        cin >> opcion;
-
-        switch (opcion) {
-
-            // ==================================
-            // CELULAR: PILA ESTATICA
-            // ==================================
-
-            case 1: {
-                PilaEstatica pilaCelular;
-
-                cout << "\nEquipo seleccionado: CELULAR"
-                     << endl;
-
-                cout << "Estructura utilizada: PILA ESTATICA"
-                     << endl;
-
-                cout << "Capacidad maxima: "
-                     << pilaCelular.capacidad()
-                     << " piezas." << endl;
-
-                moduloTecnico(pilaCelular, "Celular");
-
-                break;
-            }
-
-            // ==================================
-            // TABLET: PILA ENLAZADA
-            // ==================================
-
-            case 2: {
-                PilaEnlazada pilaTablet;
-
-                cout << "\nEquipo seleccionado: TABLET"
-                     << endl;
-
-                cout << "Estructura utilizada: PILA ENLAZADA"
-                     << endl;
-
-                moduloTecnico(pilaTablet, "Tablet");
-
-                break;
-            }
-
-            // ==================================
-            // LAPTOP: PILA ENLAZADA
-            // ==================================
-
-            case 3: {
-                PilaEnlazada pilaLaptop;
-
-                cout << "\nEquipo seleccionado: LAPTOP"
-                     << endl;
-
-                cout << "Estructura utilizada: PILA ENLAZADA"
-                     << endl;
-
-                moduloTecnico(pilaLaptop, "Laptop");
-
-                break;
-            }
-
-            // ==================================
-            // SALIR
-            // ==================================
-
-            case 4:
-                cout << "\nGracias por utilizar REPARETEC."
-                     << endl;
-                break;
-
-            default:
-                cout << "\nOpcion no valida. Intente nuevamente."
-                     << endl;
+        cout << "\n========== ORDENES DEL TALLER ==========\n";
+        for (size_t i = 0; i < ordenes.size(); ++i) {
+            cout << i + 1 << ". " << ordenes[i].id << " | " << ordenes[i].equipo
+                 << " | " << ordenes[i].estado << "\n";
+        }
+        cout << "0. Salir\n";
+        opcion = leerEntero("Seleccione la orden que atendera: ");
+        if (opcion == 0) break;
+        if (opcion < 1 || opcion > static_cast<int>(ordenes.size())) {
+            cout << "Seleccion no valida.\n";
+            continue;
         }
 
-    } while (opcion != 4);
+        const Orden& orden = ordenes[static_cast<size_t>(opcion - 1)];
+        cout << "\nOrden seleccionada: " << orden.id << "\n"
+             << "Cliente: " << orden.cliente << "\n"
+             << "Equipo: " << orden.equipo << "\n"
+             << "Tipo de reparacion: " << orden.tipo << "\n"
+             << "Estado: " << orden.estado << "\n";
+        mostrarGuia(guias, orden.equipo);
 
+        if (esDispositivoGrande(orden.equipo)) {
+            cout << "\nEstructura utilizada: PILA ENLAZADA\n";
+            PilaEnlazada pila;
+            moduloTecnico(pila, orden);
+        } else {
+            cout << "\nEstructura utilizada: PILA ESTATICA (20 compartimentos)\n";
+            PilaEstatica pila;
+            moduloTecnico(pila, orden);
+        }
+    } while (opcion != 0);
+
+    cout << "\nGracias por utilizar ReparaTec.\n";
     return 0;
 }

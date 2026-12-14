@@ -58,7 +58,7 @@ export function correrPruebas() {
 
 // Experimento Big O con tres tamaños de n
 export function correrExperimento() {
-  const tamanos = [1000, 10000, 100000];
+  const tamanos = [1000, 5000, 200000];
   const filas = [];
   for (const n of tamanos) {
     let t0 = performance.now();

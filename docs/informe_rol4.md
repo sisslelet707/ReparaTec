@@ -1,8 +1,8 @@
 # Informe técnico: Rol 4, App del cliente
 
-**Proyecto:** ReparaTec\
-**Autor:** \[Tu nombre completo\]\
-**Equipo:** \[Nombre del grupo\]\
+**Proyecto:** ReparaTec
+**Autor:** Stefany Nallely Madrid Ponce - 62411438
+**Equipo:** Grupo 4
 **Fecha:** 13 de diciembre de 2026
 
 ## 1. Descripción de mi módulo
@@ -78,13 +78,13 @@ La pila y la cola enlazadas no tienen capacidad máxima, porque cada elemento es
 Mi app lee dos archivos de texto con el formato del contrato (un registro por línea, columnas separadas por `|`, primera línea con `#`):
 
 | Archivo | Lo escribe | Columnas que uso |
-| --- | --- | --- |
-| `ordenes_servicio.txt` | Rol 1 (Recepción) | id, cliente, equipo, tipo, estado, hora\_recibido |
-| `bitacora_tecnico.txt` | Rol 2 (Mesa del técnico) | orden\_id, equipo, pieza, largo\_tornillo, posicion, accion |
+|---|---|---|
+| `ordenes_servicio.txt` | Rol 1 (Recepción) | id, cliente, equipo, tipo, estado, hora_recibido |
+| `bitacora_tecnico.txt` | Rol 2 (Mesa del técnico) | orden_id, equipo, pieza, largo_tornillo, posicion, accion |
 
 La función `parsear` separa las líneas y las columnas y convierte cada registro en un objeto, usando los nombres de la primera línea. Así la app no depende del orden de las columnas.
 
-**Cómo se unen los dos archivos.** Las órdenes usan identificadores como `O-001` y la bitácora usa `OS001`. Para relacionarlos, la app compara solo los dígitos de cada identificador. Para la demo se acordó con el equipo \[completar: que ambos archivos usen los mismos equipos e identificadores\].
+**Cómo se unen los dos archivos.** Las órdenes usan identificadores como `O-001` y la bitácora usa `OS001`. Para relacionarlos, la app compara solo los dígitos de cada identificador. Para la demo se acordó con el equipo [completar: que ambos archivos usen los mismos equipos e identificadores].
 
 **Cotización.** El archivo de órdenes no trae una columna de cotización, por lo que la app usa precios de ejemplo por tipo de reparación (pantalla L 850, batería L 400, software L 250). Si el Rol 1 agrega la columna `cotizacion`, la app usa ese valor automáticamente.
 
@@ -93,11 +93,11 @@ La función `parsear` separa las líneas y las columnas y convierte cada registr
 La pantalla "Pruebas y Big O" ejecuta 22 pruebas sobre mi pila y mi cola, mostrando lo esperado al lado de lo obtenido. Resultado: **22 de 22 correctas**.
 
 | Estructura | Casos cubiertos |
-| --- | --- |
+|---|---|
 | PilaEnlazada | vacía (`estaVacia`, `tamano`, `pop`, `peek`, `mostrar`), un elemento, tres elementos, vaciada de nuevo |
 | ColaEnlazada | vacía (`estaVacia`, `dequeue`, `front`, `mostrar`), un elemento, tres elementos, vaciada y reutilizada |
 
-&#91;image: Pantalla de pruebas con 22 de 22 correctas\]
+![Pantalla de pruebas con 22 de 22 correctas](capturas/pruebas_bigo.png)
 
 *Figura 1. Pantalla Pruebas y Big O: 22 de 22 pruebas correctas, con lo esperado al lado de lo obtenido.*
 
@@ -106,7 +106,7 @@ La pantalla "Pruebas y Big O" ejecuta 22 pruebas sobre mi pila y mi cola, mostra
 ### 7.1 Complejidad por operación
 
 | Operación | Complejidad | Por qué |
-| --- | --- | --- |
+|---|---|---|
 | `push`, `pop`, `peek` | O(1) | Solo tocan el tope, sin recorrer nodos. |
 | `enqueue` | O(1) | Se enlaza al final usando `#final`, sin recorrer la cola. |
 | `dequeue`, `front` | O(1) | Solo tocan el frente. |
@@ -119,14 +119,16 @@ La pantalla "Pruebas y Big O" ejecuta 22 pruebas sobre mi pila y mi cola, mostra
 Medí el tiempo de hacer n inserciones seguidas de n extracciones en mi cola enlazada, en mi pila enlazada y en un arreglo de JavaScript usando `shift`, con tres tamaños de n. Los tiempos están en milisegundos y se midieron en el navegador de la computadora (versión web de Expo).
 
 | n | ColaEnlazada (ms) | PilaEnlazada (ms) | Arreglo con shift (ms) |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | 1,000 | 0.20 | 0.30 | 0.40 |
 | 5,000 | 1.00 | 3.20 | 2.30 |
 | 200,000 | 35.90 | 21.10 | 2,519.40 |
 
-&#91;image: Tabla del experimento Big O\]
+![Tabla del experimento Big O](capturas/pruebas_bigo.png)
 
 *Figura 2. Resultado del experimento Big O en la app (n = 1,000, 5,000 y 200,000).*
+
+[Insertar aquí la gráfica hecha en Excel con los tres valores de n]
 
 ### 7.3 Explicación
 
@@ -142,22 +144,22 @@ Con n = 1,000 y n = 5,000 el arreglo con `shift` se mide parecido a mis estructu
 
 ## 9. Capturas de la app
 
-&#91;image: Mi equipo con los archivos importados\]
+![Mi equipo con los archivos importados](capturas/mi_equipo_importar.png)
 
 *Figura 3. Mi equipo: los dos archivos pegados, con su contador de registros y las columnas detectadas.*
 
-&#91;image: Estado con la bandeja de avisos\]
+![Estado con la bandeja de avisos](capturas/estado.png)
 
 *Figura 4. Estado: las cuatro etapas de la reparación y la bandeja de avisos (ColaEnlazada) con el siguiente aviso a leer.*
 
-&#91;image: Cotización aprobada\]
+![Cotización aprobada](capturas/cotizacion.png)
 
 *Figura 5. Cotización aprobada para la orden O-008. La línea "Pila de pantallas" del encabezado muestra Cotizacion → MiEquipo.*
 
-&#91;image: Historial con decisiones y piezas\]
+![Historial con decisiones y piezas](capturas/historial.png)
 
 *Figura 6. Historial: decisiones tomadas y piezas registradas por el técnico. El encabezado muestra Historial → MiEquipo.*
 
-&#91;image: Mi equipo con la lista de equipos\]
+![Mi equipo con la lista de equipos](capturas/mi_equipo_lista.png)
 
 *Figura 7. Mi equipo: lista de equipos para elegir. La línea "Pila de pantallas" cambia al navegar: MiEquipo, Estado → MiEquipo, Cotizacion → MiEquipo (Figuras 4 y 5).*

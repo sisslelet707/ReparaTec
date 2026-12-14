@@ -76,5 +76,14 @@ export function correrPruebas() {
   probar(g, "tamano() con 500 elementos", 500, muchos.tamano());
   probar(g, "contarRecursivo() con 500 elementos", 500, muchos.contarRecursivo());
 
+  // 6. Condiciones (buscar por pieza y contar tornillos)
+  g = "Busqueda y conteo con condicion";
+  const nums = crear(1, 2, 3, 4);
+  probar(g, "buscar(x => x > 2)", 3, nums.buscar((x) => x > 2));
+  probar(g, "buscar(x => x > 9) no existe", null, nums.buscar((x) => x > 9));
+  probar(g, "contarRecursivo(x => x % 2 === 0)", 2, nums.contarRecursivo((x) => x % 2 === 0));
+  probar(g, "eliminar(x => x === 4)", true, nums.eliminar((x) => x === 4));
+  probar(g, "mostrar() tras eliminar", [1, 2, 3], nums.mostrar());
+
   return resultados;
 }

@@ -25,3 +25,15 @@ export function parseGuias(texto) {
   });
   return guias;
 }
+
+// Convierte las guias de nuevo al texto de guias.txt (mismo formato del contrato).
+// Los pasos se numeran de nuevo 1..n segun su posicion en la lista.
+export function serializarGuias(guias) {
+  const lineas = ["# id_guia|modelo|num_paso|descripcion|pieza|largo_tornillo_mm"];
+  guias.forEach((guia, id) => {
+    guia.lista.mostrar().forEach((p, i) => {
+      lineas.push([id, guia.modelo, i + 1, p.descripcion, p.pieza, p.largo_tornillo_mm].join("|"));
+    });
+  });
+  return lineas.join("\n");
+}

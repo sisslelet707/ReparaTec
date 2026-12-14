@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { ejecutarExperimento } from "../pruebas/experimentoBigO";
+import { COLORES, SOMBRA } from "../tema";
 
 const fmt = (v) => (v < 10 ? v.toFixed(2) : v.toFixed(1));
 
@@ -26,7 +27,7 @@ export default function BigOScreen() {
   const maximo = res ? Math.max(...res.filas.flatMap((f) => f.tiempos)) : 1;
 
   return (
-    <ScrollView style={styles.contenedor}>
+    <ScrollView style={styles.contenedor} contentContainerStyle={styles.contenido}>
       <Text style={styles.titulo}>Experimento Big O</Text>
       <Text style={styles.sub}>Tiempo promedio por operacion, en microsegundos (µs).</Text>
 
@@ -103,25 +104,33 @@ export default function BigOScreen() {
 }
 
 const styles = StyleSheet.create({
-  contenedor: { flex: 1, backgroundColor: "#fff", padding: 16 },
-  titulo: { fontSize: 18, fontWeight: "bold" },
-  sub: { color: "#666", marginBottom: 12 },
-  boton: { backgroundColor: "#333", borderRadius: 6, padding: 10, alignItems: "center", marginBottom: 12 },
-  botonTexto: { color: "#fff" },
-  error: { color: "#cf222e", marginBottom: 8 },
-  seccion: { fontWeight: "bold", fontSize: 15, marginTop: 14, marginBottom: 6 },
-  filaTabla: { flexDirection: "row", borderBottomWidth: 1, borderColor: "#eee", paddingVertical: 4 },
-  celda: { flex: 1, fontSize: 11 },
+  contenedor: { flex: 1, backgroundColor: COLORES.fondo },
+  contenido: { padding: 16, paddingBottom: 40 },
+  titulo: { fontSize: 20, fontWeight: "bold", color: COLORES.primarioOscuro },
+  sub: { color: COLORES.textoSuave, marginBottom: 12 },
+  boton: { backgroundColor: COLORES.primario, borderRadius: 12, padding: 14, alignItems: "center", marginBottom: 12 },
+  botonTexto: { color: "#fff", fontWeight: "bold" },
+  error: { color: COLORES.error, marginBottom: 8 },
+  seccion: { fontWeight: "bold", fontSize: 15, color: COLORES.primarioOscuro, marginTop: 16, marginBottom: 8 },
+  filaTabla: {
+    flexDirection: "row",
+    backgroundColor: COLORES.tarjeta,
+    borderBottomWidth: 1,
+    borderColor: COLORES.suave,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+  },
+  celda: { flex: 1, fontSize: 11, color: COLORES.texto },
   celdaNombre: { flex: 2 },
-  cab: { fontWeight: "bold" },
-  nota: { fontSize: 11, color: "#666", marginTop: 6 },
-  grupo: { marginBottom: 10 },
-  grupoTitulo: { fontSize: 12, fontWeight: "bold", marginBottom: 2 },
-  barraFila: { flexDirection: "row", alignItems: "center", marginBottom: 2 },
-  barraEtiqueta: { width: 60, fontSize: 10, color: "#555" },
-  barra: { height: 10, borderRadius: 3 },
-  barraO1: { backgroundColor: "#1a7f37" },
-  barraOn: { backgroundColor: "#0969da" },
-  barraValor: { fontSize: 10, marginLeft: 6, color: "#555" },
-  texto: { fontSize: 13, marginBottom: 8 },
+  cab: { fontWeight: "bold", color: COLORES.primario },
+  nota: { fontSize: 11, color: COLORES.textoSuave, marginTop: 8 },
+  grupo: { backgroundColor: COLORES.tarjeta, borderRadius: 16, padding: 12, marginBottom: 10, ...SOMBRA },
+  grupoTitulo: { fontSize: 12, fontWeight: "bold", marginBottom: 6, color: COLORES.primarioOscuro },
+  barraFila: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
+  barraEtiqueta: { width: 60, fontSize: 10, color: COLORES.textoSuave },
+  barra: { height: 12, borderRadius: 6 },
+  barraO1: { backgroundColor: COLORES.acento },
+  barraOn: { backgroundColor: COLORES.primario },
+  barraValor: { fontSize: 10, marginLeft: 6, color: COLORES.textoSuave },
+  texto: { fontSize: 13, color: COLORES.texto, marginBottom: 8 },
 });

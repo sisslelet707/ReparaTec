@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { ScrollView, View, Text, StyleSheet } from "react-native";
 import { correrPruebas } from "../pruebas/pruebasLista";
+import { COLORES, SOMBRA } from "../tema";
 
 // Pantalla de pruebas: muestra la salida esperada al lado de la obtenida.
 export default function PruebasScreen() {
@@ -9,7 +10,7 @@ export default function PruebasScreen() {
   const grupos = [...new Set(resultados.map((r) => r.grupo))];
 
   return (
-    <ScrollView style={styles.contenedor}>
+    <ScrollView style={styles.contenedor} contentContainerStyle={styles.contenido}>
       <Text style={styles.resumen}>
         {aprobadas} de {resultados.length} pruebas correctas
       </Text>
@@ -35,12 +36,13 @@ export default function PruebasScreen() {
 }
 
 const styles = StyleSheet.create({
-  contenedor: { flex: 1, backgroundColor: "#fff", padding: 16 },
-  resumen: { fontSize: 18, fontWeight: "bold", marginBottom: 12 },
-  grupo: { marginBottom: 16 },
-  grupoTitulo: { fontSize: 16, fontWeight: "bold", marginBottom: 6, color: "#333" },
-  fila: { marginBottom: 8, paddingLeft: 8, borderLeftWidth: 2, borderColor: "#ddd" },
-  ok: { color: "#1a7f37" },
-  fallo: { color: "#cf222e", fontWeight: "bold" },
-  dato: { color: "#555", fontSize: 12 },
+  contenedor: { flex: 1, backgroundColor: COLORES.fondo },
+  contenido: { padding: 16, paddingBottom: 40 },
+  resumen: { fontSize: 20, fontWeight: "bold", color: COLORES.primarioOscuro, marginBottom: 14 },
+  grupo: { backgroundColor: COLORES.tarjeta, borderRadius: 20, padding: 16, marginBottom: 14, ...SOMBRA },
+  grupoTitulo: { fontSize: 16, fontWeight: "bold", marginBottom: 10, color: COLORES.primarioOscuro },
+  fila: { marginBottom: 10, paddingLeft: 10, borderLeftWidth: 3, borderColor: COLORES.borde },
+  ok: { color: COLORES.ok, fontWeight: "600" },
+  fallo: { color: COLORES.error, fontWeight: "bold" },
+  dato: { color: COLORES.textoSuave, fontSize: 12 },
 });

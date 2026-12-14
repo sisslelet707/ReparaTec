@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { COLORES, SOMBRA } from "../tema";
 
 // Dibuja la pila de llamadas de mostrarAlReves, evento por evento.
 export default function GuiaArmadoScreen({ guias, idGuia }) {
@@ -35,7 +36,7 @@ export default function GuiaArmadoScreen({ guias, idGuia }) {
   const terminado = evento >= traza.length;
 
   return (
-    <ScrollView style={styles.contenedor}>
+    <ScrollView style={styles.contenedor} contentContainerStyle={styles.contenido}>
       <Text style={styles.titulo}>Pila de llamadas de mostrarAlReves</Text>
       <Text style={styles.sub}>{guia.modelo} - evento {evento} de {traza.length}</Text>
 
@@ -82,18 +83,35 @@ export default function GuiaArmadoScreen({ guias, idGuia }) {
 }
 
 const styles = StyleSheet.create({
-  contenedor: { flex: 1, backgroundColor: "#fff", padding: 16 },
-  titulo: { fontSize: 18, fontWeight: "bold" },
-  sub: { color: "#666", marginBottom: 12 },
-  vacio: { color: "#888", marginBottom: 8 },
-  botones: { flexDirection: "row", marginBottom: 12 },
-  boton: { backgroundColor: "#333", borderRadius: 6, paddingHorizontal: 16, paddingVertical: 8, marginRight: 8 },
-  botonOff: { backgroundColor: "#aaa" },
-  botonTexto: { color: "#fff" },
-  botonSec: { borderWidth: 1, borderColor: "#999", borderRadius: 6, paddingHorizontal: 16, paddingVertical: 8 },
-  seccion: { fontWeight: "bold", marginTop: 12, marginBottom: 6 },
-  marco: { borderWidth: 2, borderColor: "#333", borderRadius: 6, padding: 8, marginBottom: 4, backgroundColor: "#f6f8fa" },
-  marcoBase: { borderColor: "#cf222e", backgroundColor: "#fff5f5" },
-  marcoTexto: { fontSize: 13 },
-  linea: { marginBottom: 4 },
+  contenedor: { flex: 1, backgroundColor: COLORES.fondo },
+  contenido: { padding: 16, paddingBottom: 40 },
+  titulo: { fontSize: 20, fontWeight: "bold", color: COLORES.primarioOscuro },
+  sub: { color: COLORES.textoSuave, marginBottom: 14 },
+  vacio: { color: COLORES.textoSuave, marginBottom: 8 },
+  botones: { flexDirection: "row", marginBottom: 8 },
+  boton: { backgroundColor: COLORES.primario, borderRadius: 12, paddingHorizontal: 22, paddingVertical: 12, marginRight: 8 },
+  botonOff: { backgroundColor: COLORES.borde },
+  botonTexto: { color: "#fff", fontWeight: "bold" },
+  botonSec: { borderWidth: 2, borderColor: COLORES.primario, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10 },
+  seccion: { fontWeight: "bold", fontSize: 15, color: COLORES.primarioOscuro, marginTop: 16, marginBottom: 8 },
+  marco: {
+    backgroundColor: COLORES.tarjeta,
+    borderLeftWidth: 6,
+    borderLeftColor: COLORES.primario,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    marginBottom: 8,
+    ...SOMBRA,
+  },
+  marcoBase: { borderLeftColor: COLORES.error, backgroundColor: COLORES.errorFondo },
+  marcoTexto: { fontSize: 14, color: COLORES.texto },
+  linea: {
+    backgroundColor: COLORES.suave,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 6,
+    color: COLORES.texto,
+    overflow: "hidden",
+  },
 });

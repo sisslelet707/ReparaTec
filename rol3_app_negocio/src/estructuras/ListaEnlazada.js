@@ -15,19 +15,24 @@ export class ListaEnlazada {
     return a === b;
   }
 
+  // x puede ser un valor o una funcion condicion (valor => true/false).
+  #coincide(valor, x) {
+    return typeof x === "function" ? x(valor) : this.#igual(valor, x);
+  }
+
   // Devuelve el nodo que contiene x, o null si no existe.
   #buscarNodo(x) {
     let actual = this.#cabeza;
-    while (actual !== null && !this.#igual(actual.valor, x)) {
+    while (actual !== null && !this.#coincide(actual.valor, x)) {
       actual = actual.siguiente;
     }
     return actual;
   }
 
-  // Recursion: cuenta los nodos desde "nodo" hasta el final.
-  #contar(nodo) {
+  // Recursion: cuenta los nodos desde "nodo" hasta el final que cumplen la condicion.
+  #contar(nodo, condicion) {
     if (nodo === null) return 0;
-    return 1 + this.#contar(nodo.siguiente);
+    return (condicion(nodo.valor) ? 1 : 0) + this.#contar(nodo.siguiente, condicion);
   }
 
   // Recursion: primero baja hasta el final y al regresar agrega cada valor,
@@ -72,7 +77,7 @@ export class ListaEnlazada {
     return true;
   }
 
-  // Devuelve el valor guardado que coincide con x, o null si no existe.
+  // Devuelve el valor guardado que coincide con x (valor o condicion), o null si no existe.
   buscar(x) {
     const nodo = this.#buscarNodo(x);
     return nodo === null ? null : nodo.valor;
@@ -83,7 +88,7 @@ export class ListaEnlazada {
   eliminar(x) {
     let previo = null;
     let actual = this.#cabeza;
-    while (actual !== null && !this.#igual(actual.valor, x)) {
+    while (actual !== null && !this.#coincide(actual.valor, x)) {
       previo = actual;
       actual = actual.siguiente;
     }
@@ -119,9 +124,10 @@ export class ListaEnlazada {
     return valores;
   }
 
-  // Cuenta los nodos con recursion.
-  contarRecursivo() {
-    return this.#contar(this.#cabeza);
+  // Cuenta los nodos con recursion. Sin argumentos cuenta todos; con una
+  // condicion (valor => true/false) cuenta solo los que la cumplen.
+  contarRecursivo(condicion = () => true) {
+    return this.#contar(this.#cabeza, condicion);
   }
 
   // Valores en orden inverso con recursion (guia de armado).

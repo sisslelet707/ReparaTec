@@ -1,6 +1,6 @@
 # Informe técnico – Sección del Rol 1
 
-**Autora:** Heydi Reyes – [Número de cuenta] · **Módulo:** Recepción del taller (`rol1_cpp_cola/`, C++17)
+**Autora:** Heydi Reyes – 62311300 · **Módulo:** Recepción del taller (`rol1_cpp_cola/`, C++17)
 
 ---
 
